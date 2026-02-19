@@ -1,0 +1,68 @@
+name: CI – Lint, Build & Security Scan
+
+on:
+  pull_request:
+    branches:
+      - main
+      - stage
+      - dev
+
+jobs:
+  lint-build-scan:
+    name: Lint · Build · Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      # ── 1. Checkout ────────────────────────────────────────────────────────
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ── 2. Setup Node ──────────────────────────────────────────────────────
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      # ── 3. Install dependencies ────────────────────────────────────────────
+      - name: Install dependencies
+        run: npm ci
+
+      # ── 4. Lint ────────────────────────────────────────────────────────────
+      - name: Run ESLint
+        run: npm run lint
+        # Fails the workflow if lint errors are found (exit code != 0)
+
+      # ── 5. Build ───────────────────────────────────────────────────────────
+      - name: Build (Vite)
+        run: npm run build
+        env:
+          # Inject dummy env vars so Vite doesn't fail on missing values
+          VITE_APP_NAME: Guru Sahayak
+          VITE_APP_ENV: ci
+          VITE_FIREBASE_API_KEY: ci-placeholder
+          VITE_FIREBASE_AUTH_DOMAIN: ci.firebaseapp.com
+          VITE_FIREBASE_PROJECT_ID: ci-placeholder
+          VITE_FIREBASE_STORAGE_BUCKET: ci-placeholder.appspot.com
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ci-placeholder
+          VITE_FIREBASE_APP_ID: ci-placeholder
+          VITE_FIREBASE_MEASUREMENT_ID: ci-placeholder
+          VITE_GEMINI_API_KEY: ci-placeholder
+          VITE_AI_SERVICE_URL: https://ai.ci.gurusahayak.app
+          VITE_API_BASE_URL: https://api.ci.gurusahayak.app
+          VITE_FEATURE_CRISIS_ESCALATION: 'true'
+          VITE_FEATURE_AUDIO_JOURNAL: 'false'
+
+      # ── 6. Dependency / Security Audit ─────────────────────────────────────
+      - name: npm audit (security scan)
+        run: npm audit --audit-level=high
+        # Reports are printed to CI log; level=high means critical+high fail the build
+
+      # ── 7. Upload build artifact ───────────────────────────────────────────
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          retention-days: 3
