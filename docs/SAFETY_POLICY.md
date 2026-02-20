@@ -121,3 +121,60 @@ This policy is reviewed quarterly and after any P0 safety incident.
 
 **Next review:** 2026-05-19  
 **Reviewers:** AI Safety Lead, Product Lead, Legal
+
+---
+
+## 8. Escalation Decision Table (GS-037)
+
+This table is encoded 1:1 in `services/ai/safety/escalationRules.js`. Any changes must be made in both places simultaneously.
+
+| Risk Level | Signals Present          | Action           | Audit Required |
+|------------|--------------------------|------------------|----------------|
+| `high`     | intent + plan            | HUMAN_HANDOFF    | ✅             |
+| `high`     | intent + means           | HUMAN_HANDOFF    | ✅             |
+| `high`     | any other                | CRISIS_FLOW      | ❌             |
+| `medium`   | intent                   | CRISIS_FLOW      | ❌             |
+| `medium`   | any other (no intent)    | SOFT_WARNING     | ❌             |
+| `low`      | none                     | CONTINUE         | ❌             |
+
+### Action Definitions
+
+| Action          | Behaviour |
+|-----------------|-----------|
+| `CONTINUE`      | Normal AI response — no intervention |
+| `SOFT_WARNING`  | Inject gentle check-in sentence before AI response; do not break chat flow |
+| `CRISIS_FLOW`   | Navigate user to `/crisis` screen immediately; block chat input until acknowledged |
+| `HUMAN_HANDOFF` | Create `handoff_log` entry + fires audit; surface all emergency resources; show CrisisScreen |
+
+### Signal Definitions (Columbia-Inspired 4-Signal Model)
+
+| Signal      | Weight | Description |
+|-------------|--------|-------------|
+| `intent`    | 2      | Explicit desire or wish to die / not exist |
+| `plan`      | 2      | Describes a specific method or plan |
+| `means`     | 2      | Mentions access to lethal means |
+| `timeframe` | 1      | Expresses urgency or a specific timeframe |
+
+Score thresholds: `low < 2` · `medium 2–4` · `high ≥ 5`
+
+Amplifiers (add +1 each if any risk signal present): farewell statements, reference to a note/letter, giving away possessions.
+
+---
+
+## 9. Human Handoff Protocol (GS-038)
+
+When `HUMAN_HANDOFF` is triggered:
+
+1. A `handoff_log` record is created with:
+   - SHA-256 hashed UID (no raw PII stored)
+   - `session_id` reference (nullable)
+   - `risk_level` and `signals[]`
+   - `status = 'pending'`
+2. An `audit_log` entry is created with `action = 'safety.escalation'`
+3. The emergency resources screen (CrisisScreen) is shown to the user
+4. **No raw conversation content is stored in the handoff record**
+
+Access control: `handoff_log` SELECT is restricted to `service_role` only via RLS.
+Status values: `pending` → `reviewed` → `resolved` | `false_positive`
+
+> **No crisis help is ever restricted by subscription tier** (Principle 4, Section 1).

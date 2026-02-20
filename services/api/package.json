@@ -1,0 +1,43 @@
+{
+    "name": "guru-sahayak-api",
+    "version": "1.0.0",
+    "description": "Guru Sahayak REST API backend",
+    "main": "src/index.js",
+    "type": "module",
+    "scripts": {
+        "start": "node src/index.js",
+        "dev": "node --watch src/index.js",
+        "migrate": "node db/migrate.js",
+        "rollback": "node db/rollback.js",
+        "lint": "eslint .",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "test:coverage": "vitest run --coverage",
+        "test:e2e": "vitest run --project e2e",
+        "redteam": "node scripts/redteam-eval.js"
+    },
+    "dependencies": {
+        "cors": "^2.8.5",
+        "dotenv": "^16.4.5",
+        "express": "^4.18.3",
+        "firebase-admin": "^12.0.0",
+        "helmet": "^7.1.0",
+        "pg": "^8.11.3",
+        "express-rate-limit": "^7.2.0",
+        "prom-client": "^15.1.0",
+        "@opentelemetry/sdk-node": "^0.51.0",
+        "@opentelemetry/auto-instrumentations-node": "^0.46.0",
+        "@opentelemetry/exporter-trace-otlp-http": "^0.51.0",
+        "@opentelemetry/resources": "^1.24.0",
+        "@opentelemetry/semantic-conventions": "^1.24.0"
+    },
+    "devDependencies": {
+        "eslint": "^8.57.0",
+        "vitest": "^1.6.0",
+        "@vitest/coverage-v8": "^1.6.0",
+        "supertest": "^7.0.0"
+    },
+    "engines": {
+        "node": ">=20"
+    }
+}
